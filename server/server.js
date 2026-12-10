@@ -3372,11 +3372,40 @@ function etaTimeoutCheck(code, deviceId, nickname) {
 // 结构化信息(取件码/单号/驿站)走正则规则, 不用 AI; 识别不了的文本才留待人工确认
 
 // 解析快递通知文本 -> 结构化字段
+// 驿站名提取: 找最后一个"驿站/快递柜/代收点", 向前取 2-12 字并遇停用词截断
+function extractStationName(t) {
+  const kws = ['驿站', '快递柜', '代收点'];
+  for (const k of kws) {
+    const idx = t.lastIndexOf(k);
+    if (idx <= 0) {
+      continue;
+    }
+    let start = idx;
+    let n = 0;
+    while (start > 0 && n < 12) {
+      const ch = t[start - 1];
+      if (!/[\u4e00-\u9fa5A-Za-z0-9]/.test(ch)) {
+        break;
+      }
+      if ('到的在取请在至就也已您我他她'.indexOf(ch) >= 0) {
+        break;
+      }
+      start -= 1;
+      n += 1;
+    }
+    const name = t.slice(start, idx + k.length);
+    if (name.length >= 3) {
+      return name;
+    }
+  }
+  return '';
+}
+
 function parseParcelText(text) {
   const t = String(text || '');
   const result = { pickupCode: '', trackingNo: '', company: '', station: '', confidence: 0 };
   // 1) 取件码: 常见形态 "取件码582731" "取件码 1234" "凭取件码1234567"
-  const codeMatch = t.match(/(?:取件码|取件凭码|凭取件码|取件号)[：: ]*([0-9A-Za-z]{3,10})/);
+  const codeMatch = t.match(/(?:取件码|取件凭码|凭取件码|取件号)[：: ]*([0-9A-Za-z][0-9A-Za-z\-]{2,14}[0-9A-Za-z])/);
   if (codeMatch) {
     result.pickupCode = codeMatch[1];
     result.confidence += 2;
@@ -3410,9 +3439,9 @@ function parseParcelText(text) {
     }
   }
   // 4) 驿站/取件点: "XX驿站" "XX快递柜" "XX代收点" "菜鸟驿站"
-  const stationMatch = t.match(/([\u4e00-\u9fa5A-Za-z0-9]{2,20}(?:驿站|快递柜|代收点|服务中心))/);
-  if (stationMatch) {
-    result.station = stationMatch[1];
+  const stationText = extractStationName(t);
+  if (stationText.length > 0) {
+    result.station = stationText;
     result.confidence += 1;
   }
   // 5) 地点补充: "黄骅市某某驿站" 之类, 取"到达...请"之间的地点

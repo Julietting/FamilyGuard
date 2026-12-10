@@ -353,6 +353,28 @@ export struct CoopView {
     }
   }
 
+  // 粘贴整条取件短信: 自动解析并回填
+  private async parsePastedText(text: string): Promise<void> {
+    const parsed = await CloudSync.parseParcel(text.slice(0, 400));
+    if (parsed === null) {
+      return;
+    }
+    if (parsed.pickupCode.length > 0) {
+      this.parsePickup = parsed.pickupCode;
+    }
+    if (parsed.station.length > 0) {
+      this.parseStation = parsed.station;
+    }
+    if (parsed.company.length > 0) {
+      this.parseCompany = parsed.company;
+    }
+    if (parsed.trackingNo.length > 0) {
+      this.parseTracking = parsed.trackingNo;
+    }
+    this.cloudStatus = '已从粘贴内容自动识别, 请核对后确认录入';
+    toast('已识别取件码与驿站');
+  }
+
   private async confirmParcel(): Promise<void> {
     if (this.parsePickup.trim().length === 0) {
       this.cloudStatus = '取件码不能为空';
@@ -854,12 +876,16 @@ export struct CoopView {
                 }
                 .width('100%')
                 Row({ space: 6 }) {
-                  TextInput({ text: this.parseTracking, placeholder: '快递单号(自动查物流)' })
+                  TextInput({ text: this.parseTracking, placeholder: '单号, 或粘贴整条取件短信自动识别' })
                     .layoutWeight(1)
                     .height(36)
                     .fontSize(12)
                     .onChange((v: string) => {
                       this.parseTracking = v;
+                      // 粘贴长文本(整条短信) -> 自动拆单号/取件码/驿站
+                      if (v.length > 18 && /取件码|驿站|快递|取件/.test(v)) {
+                        this.parsePastedText(v);
+                      }
                     })
                 }
                 .width('100%')
