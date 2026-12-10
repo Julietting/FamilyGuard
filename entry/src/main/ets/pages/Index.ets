@@ -382,6 +382,7 @@ struct Index {
     cloudStatus.address = localStatus.address;
     cloudStatus.motion = localStatus.motion;
     cloudStatus.timestamp = localStatus.timestamp;
+    cloudStatus.steps = this.motionDetector.getSteps();
     CloudSync.publish(cloudStatus, (msg: string) => {
       this.log(msg);
     });

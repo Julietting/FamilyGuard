@@ -35,6 +35,7 @@ interface WireStatus {
   address?: string;
   motion?: string;
   timestamp?: number;
+  steps?: number;
 }
 
 interface WireAlert {

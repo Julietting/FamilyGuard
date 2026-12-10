@@ -181,7 +181,8 @@ function sanitize(s) {
     longitude: s.longitude,
     address: s.address,
     motion: s.motion,
-    timestamp: s.timestamp
+    timestamp: s.timestamp,
+    steps: typeof s.steps === 'number' && s.steps >= 0 && s.steps < 200000 ? Math.round(s.steps) : 0
   };
 }
 
@@ -321,6 +322,10 @@ function readBody(req, cb) {
 
 // ---------- 状态上报的三个派生检查 ----------
 function onStatusArrive(clean) {
+  // 硬件计步: 每日覆盖(真机才有, 模拟器为 0 不覆盖)
+  if (typeof clean.steps === 'number' && clean.steps > 0) {
+    db.steps[clean.deviceId] = { date: bjDateStr(), steps: clean.steps };
+  }
   const now = Date.now();
   const deviceId = clean.deviceId;
   const isPrivate = db.privacy[deviceId] === true;
@@ -1228,6 +1233,7 @@ if (req.method === 'POST' && urlPath === '/routine/demo') {
         db.kb[b.code] = db.kb[b.code].slice(-100);
       }
       persist();
+      expandKbTags(db.kb[b.code][db.kb[b.code].length - 1]);
       return json(res, 200, { code: 0, msg: 'kb added' });
     });
   }
@@ -2922,6 +2928,11 @@ function motionMinutesOf(deviceId, dateStr) {
 }
 
 function stepsTodayOf(deviceId) {
+  // 优先硬件计步器(真机), 否则按时长×步频估算
+  const e = db.steps[deviceId];
+  if (e && e.date === bjDateStr() && e.steps > 0) {
+    return e.steps;
+  }
   const m = motionMinutesOf(deviceId, bjDateStr());
   return Math.round(m.walkMin * 100 + m.runMin * 170);
 }
@@ -3008,18 +3019,72 @@ function kbSearch(code, query) {
   if (q.length === 0) {
     return [];
   }
-  const hits = [];
+  // 分词: 去掉疑问词/语气词后按双字滑窗, 提升口语命中率
+  const tokens = new Set();
+  const cleaned = q.replace(/[?？。!！,，、\s]|的了呢啊吗|请问|我家|是啥|是多少|怎么|在哪/g, '');
+  for (let i = 0; i + 2 <= cleaned.length; i++) {
+    tokens.add(cleaned.slice(i, i + 2));
+  }
+  const scored = [];
   for (const item of items) {
     const title = (item.title || '').toLowerCase();
     const content = (item.content || '').toLowerCase();
-    if (title.includes(q) || content.includes(q) || q.includes(title.slice(0, 4))) {
-      hits.push(item);
+    const tags = (Array.isArray(item.tags) ? item.tags.join(' ') : '').toLowerCase();
+    let score = 0;
+    if (title.includes(q) || content.includes(q)) {
+      score += 5;
     }
-    if (hits.length >= 3) {
-      break;
+    if (title.length >= 2 && q.includes(title.slice(0, 4))) {
+      score += 3;
+    }
+    for (const tk of tokens) {
+      if (title.includes(tk)) {
+        score += 2;
+      }
+      if (tags.includes(tk)) {
+        score += 3;   // AI 生成的口语说法(如"无线网/上网"匹配"WiFi")
+      } else if (content.includes(tk)) {
+        score += 1;
+      }
+    }
+    if (score >= 2) {
+      scored.push({ item: item, score: score });
     }
   }
+  scored.sort((a, b) => b.score - a.score);
+  const hits = [];
+  for (const e of scored.slice(0, 3)) {
+    hits.push(e.item);
+  }
   return hits;
+}
+
+// AI 生成口语说法标签(存入时异步, 用于语义级检索)
+function expandKbTags(entry) {
+  if (!AI_KEY || !entry) {
+    return;
+  }
+  const prompt = '为一条家庭知识库记录生成 4-8 个同义词或中国常用口语问法(逗号分隔, 只输出词, 不要解释)。'
+    + '记录: 标题=' + entry.title + '; 内容=' + entry.content;
+  llmChat(prompt, (out) => {
+    if (!out || out.length === 0) {
+      return;
+    }
+    const tags = out.replace(/[\n\r]/g, ',').split(/[,，、;；]/).map((x) => x.trim())
+      .filter((x) => x.length >= 2 && x.length <= 12).slice(0, 8);
+    if (tags.length === 0) {
+      return;
+    }
+    for (const code of Object.keys(db.kb)) {
+      for (const it of (db.kb[code] || [])) {
+        if (it.id === entry.id) {
+          it.tags = tags;
+        }
+      }
+    }
+    persist();
+    console.log('KB tags:', entry.title, '=>', tags.join('/'));
+  });
 }
 
 // 每日 9 点: 今日待办汇总 + 到期未完成提醒
@@ -4136,6 +4201,23 @@ function fenceSuggestCheck() {
   }
 }
 
+// 启动时补齐历史条目口语标签(每轮最多 5 条)
+function backfillKbTags() {
+  let count = 0;
+  for (const code of Object.keys(db.kb)) {
+    for (const it of (db.kb[code] || [])) {
+      if (count >= 5) {
+        return;
+      }
+      if (!Array.isArray(it.tags) || it.tags.length === 0) {
+        expandKbTags(it);
+        count += 1;
+      }
+    }
+  }
+}
+
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`FamilyGuard server v7 listening on 0.0.0.0:${PORT}`);
+  setTimeout(backfillKbTags, 8000);
 });

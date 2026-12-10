@@ -17,6 +17,11 @@ export class MotionDetector {
   private window: number[] = [];
   private currentState: MotionState = '未知';
   private listener: ((data: sensor.AccelerometerResponse) => void) | null = null;
+  private pedometerListener: ((data: sensor.PedometerResponse) => void) | null = null;
+  private stepsBase: number = -1;     // 当日基准(开机累计值)
+  private stepsToday: number = 0;
+  private stepsDate: string = '';     // 步数所属日期(yyyy-MM-dd)
+  private pedometerReady: boolean = false;
 
   start(onState: (state: MotionState) => void, onError?: (msg: string) => void): void {
     this.window = [];
@@ -41,6 +46,41 @@ export class MotionDetector {
       onError?.('加速度传感器不可用(模拟器可能不支持)');
       this.listener = null;
     }
+    // 硬件计步器(真机可用, 模拟器降级为估算)
+    try {
+      this.pedometerListener = (data: sensor.PedometerResponse) => {
+        const today = this.todayStr();
+        if (this.stepsDate !== today) {
+          // 跨日或首次: 以当前累计值为基准重新计数
+          this.stepsDate = today;
+          this.stepsBase = data.steps;
+          this.stepsToday = 0;
+        }
+        const delta = data.steps - this.stepsBase;
+        this.stepsToday = delta > 0 ? delta : 0;
+      };
+      sensor.on(sensor.SensorId.PEDOMETER, this.pedometerListener, { interval: 0 });
+      this.pedometerReady = true;
+    } catch (err) {
+      this.pedometerReady = false;
+      this.pedometerListener = null;
+    }
+  }
+
+  private todayStr(): string {
+    const d = new Date();
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : String(m)) + '-' + (day < 10 ? '0' + day : String(day));
+  }
+
+  // 今日步数: 真机返回硬件计数值, 模拟器返回 0(服务端降级为估算)
+  getSteps(): number {
+    return this.pedometerReady ? this.stepsToday : 0;
+  }
+
+  hasPedometer(): boolean {
+    return this.pedometerReady;
   }
 
   stop(): void {
@@ -51,6 +91,15 @@ export class MotionDetector {
         // 忽略
       }
       this.listener = null;
+    }
+    if (this.pedometerListener) {
+      try {
+        sensor.off(sensor.SensorId.PEDOMETER, this.pedometerListener);
+      } catch (err) {
+        // 忽略
+      }
+      this.pedometerListener = null;
+      this.pedometerReady = false;
     }
   }
 

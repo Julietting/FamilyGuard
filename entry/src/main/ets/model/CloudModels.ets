@@ -9,6 +9,7 @@ export class DeviceStatusData {
   public address: string = '';    // 地址
   public motion: string = '';     // 运动状态 ('静止'|'步行'|'跑步'|'未知'|'隐私模式')
   public timestamp: number = 0;   // 毫秒时间戳
+  public steps: number = 0;       // 今日步数(硬件计步器, 0 表示不可用)
 }
 
 // 告警条目 (服务端告警队列: sos/围栏/运动异常等)
