@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "家庭守护主模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "家庭守护入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "家庭守护"
+    },
+    {
+      "name": "location_permission_reason",
+      "value": "用于获取您的实时位置，向家庭成员展示状态"
+    }
+  ]
+}

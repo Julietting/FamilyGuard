@@ -1,0 +1,13 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "familyguard",
+  "version": "1.0.0",
+  "description": "家庭成员实时状态守护应用",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {},
+  "devDependencies": {
+    "@ohos/hypium": "1.0.19"
+  }
+}

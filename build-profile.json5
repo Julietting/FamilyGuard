@@ -1,0 +1,66 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\Juliet\\.ohos\\config\\default_FamilyGuard_ozYg15kkPWnwK6PtLbvpnUPxSwN5a9wbqPdwTGpJTLI=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001B8A98F2A56F3B1C3E550F9DA83CDF5198DA7C625F390A7079C36963F7CFC7B6F72884D3FD02C3CF",
+          "profile": "C:\\Users\\Juliet\\.ohos\\config\\default_FamilyGuard_ozYg15kkPWnwK6PtLbvpnUPxSwN5a9wbqPdwTGpJTLI=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\Juliet\\.ohos\\config\\default_FamilyGuard_ozYg15kkPWnwK6PtLbvpnUPxSwN5a9wbqPdwTGpJTLI=.p12",
+          "storePassword": "0000001B6F0E0319AA0063F431429C4120935899F3159D0292253BF31E18979AF34ED3BD82929826C75AC0"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ],
+    "capabilities": [
+      {
+        "bundleName": "com.example.familyguard",
+        "config": [
+          {
+            "name": "Map Kit",
+            "capability": "com.huawei.service.mapkit"
+          }
+        ]
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}
