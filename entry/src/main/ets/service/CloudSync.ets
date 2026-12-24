@@ -1239,7 +1239,7 @@ export class CloudSync {
     const extra = `,"enabled":${enabled},"intervalMin":60}`;
     const req = http.createHttp();
     try {
-      const resp = await req.request(`http://122.152.250.205:8080/water/set`, {
+      const resp = await req.request(`${SERVER_URL}/water/set`, {
         method: http.RequestMethod.POST,
         header: COMMON_HEADERS,
         extraData: JSON.stringify(body).slice(0, -1) + extra,
@@ -1277,7 +1277,7 @@ export class CloudSync {
     const body: SimpleItemBody = { code: familyCode, deviceId: '', nickname: '', id: iotId };
     const req = http.createHttp();
     try {
-      const resp = await req.request(`http://122.152.250.205:8080/iot/toggle`, {
+      const resp = await req.request(`${SERVER_URL}/iot/toggle`, {
         method: http.RequestMethod.POST,
         header: COMMON_HEADERS,
         extraData: JSON.stringify(body).slice(0, -1) + `,"on":${on}}`,
@@ -1298,7 +1298,7 @@ export class CloudSync {
     const body: SimpleItemBody = { code: familyCode, deviceId: '', nickname: '', id: iotId };
     const req = http.createHttp();
     try {
-      const resp = await req.request(`http://122.152.250.205:8080/iot/rule`, {
+      const resp = await req.request(`${SERVER_URL}/iot/rule`, {
         method: http.RequestMethod.POST,
         header: COMMON_HEADERS,
         extraData: JSON.stringify(body).slice(0, -1) + `,"kind":"${kind}"}`,
@@ -1333,7 +1333,7 @@ export class CloudSync {
 
   static triggerPlan(familyCode: string): void {
     const req = http.createHttp();
-    req.request(`http://122.152.250.205:8080/plan/now`, {
+    req.request(`${SERVER_URL}/plan/now`, {
       method: http.RequestMethod.POST,
       header: COMMON_HEADERS,
       extraData: JSON.stringify({ code: familyCode }),

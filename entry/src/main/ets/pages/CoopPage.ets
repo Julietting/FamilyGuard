@@ -1,4 +1,4 @@
-// 家庭协同: 共享任务清单 + 服药提醒 + 家庭知识库
+// 家庭协同 / 物品管理双模式: 协同任务 + 服药 + 知识库 + 快递管家 + 物品保质期
 // 三个卡片一页; 数据全部云端共享; 任务到期/服药到点由服务器自动推送频道
 
 import { common } from '@kit.AbilityKit';
@@ -577,7 +577,7 @@ export struct CoopView {
         ListItem() {
           Column({ space: 8 }) {
             Row({ space: 8 }) {
-              Text('📋 共享任务')
+              Text('🤝 家庭协同任务')
                 .fontSize(14)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(Theme.TEXT)

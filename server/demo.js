@@ -11,8 +11,9 @@ const PORT = 8080;
 const TOKEN = process.env.FG_TOKEN || 'fg-demo-2026';
 const DB_FILE = path.join(__dirname, 'statuses.json');
 
-const DAD = 'fg-dad-sim-001';
-const MOM = 'fg-mom-sim-002';
+const CODE = 'Z4FR2R';
+const DAD = 'fg-d4apzqst-mx6zhp3z';
+const MOM = 'fg-demo-mom-01';
 
 function post(pathname, body) {
   return new Promise((resolve, reject) => {
@@ -45,14 +46,14 @@ function statusOf(deviceId, nickname, lat, lng, address, motion) {
 }
 
 async function setup() {
-  console.log('[1] 给爸爸设围栏: 天安门广场 半径500米');
-  console.log(await post('/fence/add', { deviceId: DAD, lat: 39.9042, lng: 116.4074, radius: 500, name: '天安门的家' }));
+  console.log('[1] 给演示机设围栏: 万锦星城 半径500米');
+  console.log(await post('/fence/add', { deviceId: DAD, lat: 38.3720, lng: 117.3310, radius: 500, name: '万锦星城的家' }));
 
-  console.log('[2] 爸爸 在家 (围栏基线)');
-  console.log(await post('/status', statusOf(DAD, '爸爸', 39.9042, 116.4074, '北京市东城区天安门广场附近', '静止')));
+  console.log('[2] 演示机 在家 (围栏基线)');
+  console.log(await post('/status', statusOf(DAD, '我', 38.3720, 117.3310, '河北省沧州市黄骅市万锦星城B区5号楼附近', '静止')));
 
-  console.log('[3] 妈妈 在西单, 状态静止 (基线)');
-  console.log(await post('/status', statusOf(MOM, '妈妈', 39.9250, 116.3600, '北京市西城区西单商圈附近', '静止')));
+  console.log('[3] 妈妈 在学院路, 状态静止 (基线)');
+  console.log(await post('/status', statusOf(MOM, '妈妈', 38.3680, 117.3200, '河北省沧州市黄骅市学院路附近', '静止')));
 
   // 回拨妈妈的"静止起点"到 90 分钟前 (真实场景需等1小时, 演示直接改)
   const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
@@ -63,21 +64,21 @@ async function setup() {
 }
 
 async function play() {
-  console.log('[剧情1] 爸爸 离开围栏(天安门 -> 王府井, 约1.1km) => 触发"离开家"告警');
-  console.log(await post('/status', statusOf(DAD, '爸爸', 39.9180, 116.4560, '北京市东城区王府井大街附近', '步行')));
+  console.log('[剧情1] 演示机 离开围栏(万锦星城 -> 学院路, 约1.8km) => 触发"离开家"告警');
+  console.log(await post('/status', statusOf(DAD, '我', 38.3820, 117.3500, '河北省沧州市黄骅市学院路附近', '步行')));
 
   console.log('[剧情2] 妈妈 静止90分钟后开始活动 => 触发"长时间静止"提醒');
-  console.log(await post('/status', statusOf(MOM, '妈妈', 39.9255, 116.3610, '北京市西城区西单商圈附近', '步行')));
+  console.log(await post('/status', statusOf(MOM, '妈妈', 38.3685, 117.3205, '河北省沧州市黄骅市学院路附近', '步行')));
 
   console.log('[剧情3] 妈妈 发起 SOS 紧急求助 => 触发 SOS 告警(附位置)');
   console.log(await post('/sos', { deviceId: MOM }));
 
   console.log('--- 当前家庭快照 ---');
-  console.log(await get('/statuses?code=8P8TQJ'));
+  console.log(await get('/statuses?code=' + CODE));
 }
 
 async function showStatus() {
-  console.log(await get('/statuses?code=8P8TQJ'));
+  console.log(await get('/statuses?code=' + CODE));
 }
 
 const mode = process.argv[2] || 'status';
