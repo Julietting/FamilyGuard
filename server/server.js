@@ -40,6 +40,7 @@ let db = {
   memberNames: {},  // deviceId -> 昵称
   history: {},      // deviceId -> [{lat,lng,address,motion,ts}]
   privacy: {},      // deviceId -> true(隐私模式)
+  steps: {},        // deviceId -> {date,steps} 硬件计步器当日步数
   fences: {},       // fenceId -> {id,code,ownerId,name,type,lat,lng,lat2,lng2,radius,insideMap}
   motion: {},       // deviceId -> {state,since}
   alerts: {},       // 邀请码 -> [{id,type,fromId,from,msg,ts}]
@@ -312,10 +313,21 @@ function readBody(req, cb) {
     chunks.push(c);
   });
   req.on('end', () => {
+    let parsed;
     try {
-      cb(JSON.parse(Buffer.concat(chunks).toString('utf-8')));
+      parsed = JSON.parse(Buffer.concat(chunks).toString('utf-8'));
     } catch (e) {
-      cb(null);
+      return cb(null);
+    }
+    // 业务处理异常不能当成 JSON 解析失败再回调一次 cb, 否则会误报 400 并重复执行副作用
+    try {
+      cb(parsed);
+    } catch (e) {
+      console.error('[handler error]', e && e.stack || e);
+      const res = req._res;
+      if (res && !res.headersSent) {
+        json(res, 500, { code: 500, msg: 'internal error' });
+      }
     }
   });
 }
@@ -493,6 +505,7 @@ function serverGeocode(lat, lng, cb) {
 
 // ---------- HTTP 服务 ----------
 const server = http.createServer((req, res) => {
+  req._res = res;
   const rawUrl = req.url || '/';
   const urlPath = rawUrl.split('?')[0];
   const query = new URLSearchParams(rawUrl.split('?')[1] || '');
@@ -2929,7 +2942,7 @@ function motionMinutesOf(deviceId, dateStr) {
 
 function stepsTodayOf(deviceId) {
   // 优先硬件计步器(真机), 否则按时长×步频估算
-  const e = db.steps[deviceId];
+  const e = (db.steps || {})[deviceId];
   if (e && e.date === bjDateStr() && e.steps > 0) {
     return e.steps;
   }
@@ -3537,6 +3550,17 @@ function parseItemText(text) {
       if (!/\d{4}/.test(line) && !/保质期|生产日期|净含量|配料|执行标准/.test(line)) {
         result.name = line.slice(0, 20);
         break;
+      }
+      // 一行混排(如 "纯牛奶 生产日期:2026/11/20 保质期:30天"): 剥离日期与标签后取品名
+      if (result.name.length === 0) {
+        const cleaned = line
+          .replace(/(?:生产日期|制造日期|包装日期|保质期|有效期限?|净含量|配料|执行标准)[：: ]*[^\s,，。;；]*/g, '')
+          .replace(/\d{4}[年\-\/.]\d{1,2}[月\-\/.]\d{1,2}[日号]?/g, '')
+          .replace(/[A-Za-z0-9\-\/.]+/g, ' ')
+          .trim();
+        if (cleaned.length >= 2) {
+          result.name = cleaned.slice(0, 20);
+        }
       }
     }
   }
