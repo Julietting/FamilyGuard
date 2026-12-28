@@ -155,3 +155,7 @@ cd FamilyGuard/server && FG_TOKEN=fg-demo-2026 PORT=8080 node server.js
 **自适应降级**：真机接入硬件计步器（按日归零），模拟器无传感器时降级为时长乘步频估算；无 AI Key 时降级为规则模板。
 
 **客观边界**：课程环境无真实智能家居硬件，采用统一设备抽象层与模拟驱动，接入 HarmonyOS Connect 只需替换驱动层；取件码仅存于驿站短信与封闭物流系统，通过「物流轨迹提取 + 短信粘贴/OCR」双通道获取。
+
+## 许可证
+
+MIT © 2026 Julietting，详见 [LICENSE](LICENSE)。

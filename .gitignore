@@ -2,6 +2,7 @@
 build/
 .hvigor/
 oh_modules/
+node_modules/
 *.hap
 *.hsp
 
@@ -9,6 +10,10 @@ oh_modules/
 .idea/
 local.properties
 *.iml
+.cxx
+/.clangd
+/.clang-format
+/.clang-tidy
 
 # 运行数据(含家庭隐私数据)
 server/statuses.json
@@ -16,6 +21,8 @@ server/node_modules/
 
 # 日志
 *.log
+hs_err_pid*.log
+replay_pid*.log
 build_ps.log
 
 # 开发过程临时文件(含密钥片段, 不入库)
@@ -23,9 +30,14 @@ server/js_v*.txt
 server/patch_v*.py
 server/test_*.js
 *.patch.log
+*.bak
+.DS_Store
+Thumbs.db
 
-# 开发过程临时文件(含密钥片段, 不入库)
-server/js_v*.txt
-server/patch_v*.py
-server/test_*.js
-*.patch.log
+# 应用发布签名材料
+signing/
+*.p12
+*.cer
+*.p7b
+*.csr
+/.workbuddy/
