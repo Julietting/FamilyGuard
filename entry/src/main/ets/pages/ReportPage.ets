@@ -373,30 +373,34 @@ export struct ReportView {
           .margin({ top: 14, bottom: 4 })
 
         List({ space: 6 }) {
-          ForEach(this.history, (p: HistoryPoint) => {
-            ListItem() {
-              Row() {
-                Text(this.fmtTime(p.ts))
-                  .fontSize(12)
-                  .fontColor('#999999')
-                  .width(44)
-                Text(p.motion)
-                  .fontSize(12)
-                  .fontColor(this.motionColor(p.motion))
-                  .width(40)
-                Text(p.address.length > 0 ? p.address : `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`)
-                  .fontSize(13)
-                  .fontColor('#333333')
-                  .layoutWeight(1)
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+          Repeat<HistoryPoint>(this.history)
+            .each((point: RepeatItem<HistoryPoint>) => {
+              ListItem() {
+                Row() {
+                  Text(this.fmtTime(point.item.ts))
+                    .fontSize(12)
+                    .fontColor('#999999')
+                    .width(44)
+                  Text(point.item.motion)
+                    .fontSize(12)
+                    .fontColor(this.motionColor(point.item.motion))
+                    .width(40)
+                  Text(point.item.address.length > 0 ? point.item.address :
+                    `${point.item.lat.toFixed(4)}, ${point.item.lng.toFixed(4)}`)
+                    .fontSize(13)
+                    .fontColor('#333333')
+                    .layoutWeight(1)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+                .width('100%')
+                .padding({ top: 6, bottom: 6, left: 8, right: 8 })
+                .borderRadius(8)
+                .backgroundColor('#FAFBFC')
               }
-              .width('100%')
-              .padding({ top: 6, bottom: 6, left: 8, right: 8 })
-              .borderRadius(8)
-              .backgroundColor('#FAFBFC')
-            }
-          }, (p: HistoryPoint) => `${p.ts}-${p.lat}`)
+            })
+            .key((p: HistoryPoint) => `${p.ts}-${p.lat}`)
+            .virtualScroll()
         }
         .width('100%')
         .layoutWeight(1)
